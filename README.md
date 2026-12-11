@@ -179,6 +179,12 @@ Key variables (see `.env.example` for the full list):
 
 > **Security:** Always change `JWT_SECRET`, database passwords, and pgAdmin credentials before any production use.
 
+### Cloud deployment
+
+For Vercel-hosted browser frontend and Render-hosted API/PostgreSQL instructions,
+see [docs/cloud-deployment.md](docs/cloud-deployment.md). Review its security
+and pricing notes before creating hosted resources or using real pharmacy data.
+
 ### Database Setup
 
 With PostgreSQL running (either the bundled binaries, a local install, or the optional Docker container), create the schema and seed initial data:
@@ -346,4 +352,3 @@ The script backs up your Docker database, installs and registers a native `Postg
 ## License
 
 ISC — see individual package `package.json` files.
-

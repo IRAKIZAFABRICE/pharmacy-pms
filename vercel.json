@@ -1,0 +1,5 @@
+{
+  "buildCommand": "yarn build:frontend",
+  "outputDirectory": "packages/frontend/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
