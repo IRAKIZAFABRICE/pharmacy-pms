@@ -22,18 +22,25 @@ after 30 days, so this guide does not create one.
 ## Deploy
 
 1. Connect this GitHub repository to Vercel and use the repository root as the
-   project root. `vercel.json` configures the Yarn workspace build and static
-   output directory. Note the production Vercel origin, such as
-   `https://your-project.vercel.app`.
-2. Create a PostgreSQL database with a provider that offers a free tier, and
-   copy its connection string. Use a provider/database suitable for testing;
-   do not use real pharmacy or patient data without appropriate security,
-   backups, and compliance checks.
+   project root (`./`), **not** `packages/frontend`. The root
+   [`vercel.json`](../vercel.json) runs `yarn build:frontend` from the
+   workspace root and publishes `packages/frontend/dist`; setting the root
+   directory to `packages/frontend` causes `build:frontend` not to be found.
+   Note the production Vercel origin, such as `https://your-project.vercel.app`.
+2. In [Supabase](https://supabase.com/), create a project, choose a strong
+   database password, and wait for the database to finish provisioning. From
+   the project dashboard, open **Connect** and copy the **Session pooler**
+   connection string (port `5432`). The session pooler works from Render's
+   IPv4 network and supports the Prisma migration command used here. Replace
+   any password placeholder in the string with the database password. Treat
+   the completed string as a secret.
 3. In Render, create a Blueprint from this repository's `render.yaml`. Set
    `CORS_ORIGIN` to the exact Vercel production origin (no trailing slash),
-   and provide the database connection string for `DATABASE_URL` when prompted.
+   and provide the Supabase connection string as `DATABASE_URL` when prompted.
    Render generates `JWT_SECRET`. Confirm the API service is set to the Free
-   plan before applying.
+   plan before applying. If Render does not prompt for `DATABASE_URL`, open the
+   `pharmacy-pms-api` service's **Environment** settings after creation and add
+   it there, then redeploy.
 4. After the Render API service is deployed, copy its HTTPS URL, such as
    `https://pharmacy-pms-api.onrender.com`.
 5. In Vercel project settings, add `VITE_API_URL` with that API URL (without
@@ -50,6 +57,13 @@ after 30 days, so this guide does not create one.
 The API runs Prisma's production migrations with `prisma migrate deploy`
 before each deployment. Do not run development migrations against the hosted
 database.
+
+## If a Vercel deploy fails with `build:frontend` not found
+
+Open the Vercel project **Settings → Build and Deployment** and set **Root
+Directory** to `./` (the repository root). Do not set it to
+`packages/frontend`; the configured build command is a root workspace script.
+Redeploy the latest commit from `main`.
 
 ## Local frontend development
 
