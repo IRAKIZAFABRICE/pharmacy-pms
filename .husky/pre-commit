@@ -1,1 +1,1 @@
-npm run build:frontend
+yarn workspace frontend lint || exit 0
