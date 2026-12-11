@@ -23,19 +23,26 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-          cache: yarn
 
       - name: Enable Yarn
         run: corepack enable
+
+      - name: Cache Electron Builder downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/electron-builder/Cache
+          key: electron-builder-windows-${{ hashFiles('yarn.lock', 'packages/electron/package.json') }}
+          restore-keys: |
+            electron-builder-windows-
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
       - name: Build frontend
-        run: npm run build:frontend
+        run: yarn build:frontend
 
       - name: Build Windows installer
-        run: npm run dist:win
+        run: yarn dist:win
 
       - name: Verify installer
         shell: powershell

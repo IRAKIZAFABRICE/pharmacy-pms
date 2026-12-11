@@ -346,3 +346,4 @@ The script backs up your Docker database, installs and registers a native `Postg
 ## License
 
 ISC — see individual package `package.json` files.
+
