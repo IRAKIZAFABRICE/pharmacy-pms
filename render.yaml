@@ -1,17 +1,9 @@
-databases:
-  - name: pharmacy-pms-db
-    region: frankfurt
-    plan: 0.5c-1g
-    databaseName: pharmacy_db
-    user: pharmacy_admin
-    ipAllowList: []
-
 services:
   - type: web
     name: pharmacy-pms-api
     runtime: node
     region: frankfurt
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: corepack enable && yarn install --frozen-lockfile && yarn workspace backend build
     preDeployCommand: yarn workspace backend prisma:migrate:deploy
     startCommand: yarn workspace backend start
@@ -20,9 +12,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: pharmacy-pms-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
