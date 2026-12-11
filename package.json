@@ -1,0 +1,37 @@
+{
+  "name": "pharmacy-management-system",
+  "version": "1.0.0",
+  "description": "Pharmacy Management System for Rwanda",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:electron": "npm run dev --workspace=pharmacy-pms",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "build:electron": "npm run build --workspace=pharmacy-pms",
+    "dist:win": "npm run dist --workspace=pharmacy-pms",
+    "tasks": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/list-tasks.ps1",
+    "kill": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/kill-dev.ps1",
+    "dev": "yarn kill && concurrently -k -n \"FRONTEND,ELECTRON,BACKEND\" -c \"cyan.bold,blue.bold,green.bold\" \"yarn dev:frontend\" \"yarn dev:electron\" \"yarn dev:backend\"",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "concurrently": "^10.0.5",
+    "eslint": "^8.0.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "prisma@5.22.0": true,
+    "electron@43.1.0": true,
+    "bcrypt@6.0.0": true
+  }
+}

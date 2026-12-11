@@ -1,0 +1,74 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+release/
+staged/
+out/
+packages/electron/electron-cache/
+packages/electron/resources/pgsql/
+packages/electron/resources/frontend-dist/
+node_modules/
+packages/*/node_modules/
+packages/electron/dist/
+packages/electron/release/
+packages/electron/staged/
+
+*.log
+
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Large binaries
+electron-v*.zip
+postgresql-*-binaries/
+*.zip
+*.exe
+# PostgreSQL local data
+pgdata/
+
+# Compiled TypeScript build artifacts (keep .ts sources and config .js)
+*.tsbuildinfo
+packages/*/src/**/*.js
+packages/*/src/**/*.js.map
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.d.ts.map
+packages/frontend/vite-output.txt
+packages/frontend/vite-test.txt
+packages/frontend/vite.config.cjs
+packages/frontend/vite.config.js
+packages/frontend/vite.config.d.ts
+packages/frontend/vite.config.d.ts.map
+packages/frontend/vite.config.js.map
+packages/electron/staging-output.txt

@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/backend" },
+    { "path": "./packages/electron" },
+    { "path": "./packages/frontend" }
+  ]
+}
