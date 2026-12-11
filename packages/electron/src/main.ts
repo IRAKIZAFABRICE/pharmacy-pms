@@ -130,7 +130,7 @@ function startSyncService(): void {
  */
 async function startBackendServer(): Promise<void> {
   if (!app.isPackaged) {
-    console.log('⚡ Dev mode: Backend should be started manually (npm run dev --workspace=backend)');
+    console.log('⚡ Dev mode: Backend should be started manually (yarn dev:backend)');
     return;
   }
 
@@ -233,7 +233,7 @@ if (!fs.existsSync(logsPath)) {
           <p>Could not load the application UI.</p>
           <p><strong>Path tried:</strong><br/><code>${frontendPath}</code></p>
           <p style="margin-top: 20px; font-size: 14px;">
-            ${isDev? 'Make sure you have built the frontend:<br/><code>npm run build --workspace=frontend</code>' : 'Please reinstall the application.'}
+            ${isDev? 'Make sure you have built the frontend:<br/><code>yarn build:frontend</code>' : 'Please reinstall the application.'}
           </p>
         </div>
       </body>

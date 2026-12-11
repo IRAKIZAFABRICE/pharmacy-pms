@@ -11,23 +11,23 @@
   "main": "dist/main.js",
   "scripts": {
     "kill": "node scripts/kill-all.js",
-    "kill:all": "npm run kill",
+    "kill:all": "yarn kill",
     "clean": "powershell -Command \"Remove-Item -Recurse -Force release -ErrorAction SilentlyContinue; exit 0\"",
     "clean:dist": "if exist dist rmdir /s /q dist & if exist tsconfig.tsbuildinfo del /q tsconfig.tsbuildinfo",
     "build": "tsc",
     "stage:backend": "node scripts/stage-backend.js",
-    "prepackage": "npm run kill:all && npm run build && npm run stage:backend",
-    "pack": "npm run prepackage && electron-builder --dir --publish never",
-    "dist": "npm run prepackage && electron-builder --publish never",
-    "release:publish": "npm run prepackage && electron-builder --publish always",
-    "release:github": "npm run prepackage && electron-builder --publish github",
+    "prepackage": "yarn kill:all && yarn build && yarn stage:backend",
+    "pack": "yarn prepackage && electron-builder --dir --publish never",
+    "dist": "yarn prepackage && electron-builder --publish never -c.compression=store",
+    "release:publish": "yarn prepackage && electron-builder --publish always",
+    "release:github": "yarn prepackage && electron-builder --publish github",
     "update:server": "node scripts/update-server.js",
     "update:copy": "node scripts/copy-updates.js",
     "update:upload": "node scripts/upload-s3.js",
     "dev": "electron . --dev",
     "start": "tsc --watch",
-    "start:dev": "npm run kill:all && npm run build && electron . --dev",
-    "pack:fast": "npm run prepackage && electron-builder --dir -c.compression=store --publish never"
+    "start:dev": "yarn kill:all && yarn build && electron . --dev",
+    "pack:fast": "yarn prepackage && electron-builder --dir -c.compression=store --publish never"
   },
   "build": {
     "appId": "com.pharmacy.pms",
@@ -49,7 +49,11 @@
         "from": "resources/pgsql",
         "to": "pgsql",
         "filter": [
-          "**/*"
+          "**/*",
+          "!pgAdmin 4/**/*",
+          "!StackBuilder/**/*",
+          "!doc/**/*",
+          "!include/**/*"
         ]
       },
       {

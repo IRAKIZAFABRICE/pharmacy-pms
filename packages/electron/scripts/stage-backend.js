@@ -19,63 +19,16 @@ const BACKEND_NM = path.join(BACKEND_DIR, 'node_modules');
 const DB_NAME = 'pharmacy_prod';
 const DB_PORT = 15555;
 
-const EXCLUDE_PACKAGES = new Set([
-  'electron', 'electron-builder', 'electron-winstaller', 'electron-publish',
-  'app-builder-lib', 'dmg-builder', 'electron-builder-squirrel-windows',
-  '@aws-sdk', '@smithy', '@aws', 'typescript', 'ts-node', 'nodemon',
-  'node-gyp', 'node-abi', 'node-api-version', '@electron', '@electron-internal',
-  '@malept', '@peculiar', '@sindresorhus', '@szmarczak', '@xmldom', 'pkijs',
-  'asn1js', 'bytestreamjs', 'webcrypto-core', 'pvtsutils', 'pvutils', 'resedit',
-  'pe-library', 'chromium-pickle-js', 'dir-compare', 'ejs', 'jake', 'filelist',
-  'proper-lockfile', 'sanitize-filename', 'stat-mode', 'sumchecker', 'unzipper',
-  'read-binary-file-arch', 'tiny-async-pool', 'compare-version', 'hosted-git-info',
-  'lazy-val', 'lodash.escaperegexp', 'lodash.isequal', 'roarr', 'serialize-error',
-  'global-agent', 'globalthis', 'detect-node', 'boolean', 'es6-error', 'matcher',
-  'async-exit-hook', 'at-least-node', 'dotenv-expand', 'truncate-utf8-bytes',
-  'utf8-byte-length', 'cross-dirname', 'postject', 'pharmacy-electron',
-  'backend', 'node-postgres', 'frontend', '.package-lock.json',
-]);
-
-function shouldExclude(name) {
-  if (EXCLUDE_PACKAGES.has(name)) return true;
-  if (name === '@types') return true;
-  if (name === '.bin') return true;
-  return false;
-}
-
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) {
     console.warn(`  ⚠️  Source not found: ${src}`);
     return;
   }
-  if (!fs.existsSync(dest)) {
-    fs.mkdirSync(dest, { recursive: true });
-  }
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyRecursive(srcPath, destPath);
-    } else if (entry.isSymbolicLink()) {
-      try {
-        const realPath = fs.realpathSync(srcPath);
-        if (fs.statSync(realPath).isDirectory()) {
-          copyRecursive(realPath, destPath);
-        } else {
-          fs.copyFileSync(realPath, destPath);
-        }
-      } catch {
-        // skip unresolvable symlinks
-      }
-    } else {
-      try {
-        fs.copyFileSync(srcPath, destPath);
-      } catch (e) {
-        // skip files that can't be copied
-      }
-    }
-  }
+  fs.cpSync(src, dest, {
+    recursive: true,
+    dereference: true,
+    filter: (source) => !/query_engine-[^\\/]+\.dll\.node\.tmp\d+$/.test(source),
+  });
 }
 
 function copyFrontendAssets() {
@@ -84,7 +37,7 @@ function copyFrontendAssets() {
   if (!fs.existsSync(frontendDist)) {
     console.log('   ⚠️  Frontend build directory not found. Building frontend...');
     try {
-      execSync('npm run build', { cwd: FRONTEND_DIR, stdio: 'inherit' });
+      execSync('yarn build', { cwd: FRONTEND_DIR, stdio: 'inherit' });
     } catch (e) {
       console.error('   ❌ Failed to build frontend UI.');
       return;
@@ -98,33 +51,53 @@ function copyFrontendAssets() {
 }
 
 function copyAllNodeModules(backendStaged) {
-  console.log('📁 Copying node_modules (direct copy with exclusions)...');
+  console.log('📁 Copying production node_modules dependencies...');
   const nmStaged = path.join(backendStaged, 'node_modules');
+  const pending = Object.keys(require(path.join(BACKEND_DIR, 'package.json')).dependencies || {})
+    .map((name) => ({ name, fromDir: BACKEND_DIR, optional: false }));
+  const copied = new Set();
 
-  if (fs.existsSync(BACKEND_NM)) {
-    console.log('   Copying from backend/node_modules...');
-    copyRecursive(BACKEND_NM, nmStaged);
-  }
+  while (pending.length > 0) {
+    const { name, fromDir, optional } = pending.pop();
+    let current = fromDir;
+    let packageDir;
 
-  if (fs.existsSync(ROOT_NM)) {
-    console.log('   Copying from root/node_modules...');
-    const entries = fs.readdirSync(ROOT_NM, { withFileTypes: true });
-    for (const entry of entries) {
-      if (shouldExclude(entry.name)) continue;
-      if (entry.isSymbolicLink()) continue;
-      const srcPath = path.join(ROOT_NM, entry.name);
-      const destPath = path.join(nmStaged, entry.name);
-      if (!fs.existsSync(destPath)) {
-        if (entry.isDirectory()) {
-          copyRecursive(srcPath, destPath);
-        } else {
-          try {
-            fs.copyFileSync(srcPath, destPath);
-          } catch (e) {
-            // skip
-          }
-        }
+    while (true) {
+      const candidate = path.join(current, 'node_modules', ...name.split('/'));
+      if (fs.existsSync(path.join(candidate, 'package.json'))) {
+        packageDir = candidate;
+        break;
       }
+
+      const parent = path.dirname(current);
+      if (parent === current) break;
+      current = parent;
+    }
+
+    if (!packageDir) {
+      if (optional) continue;
+      throw new Error(`Could not resolve production dependency "${name}" from ${fromDir}`);
+    }
+
+    const relativePath = path.relative(ROOT_NM, packageDir);
+    if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+      throw new Error(`Dependency "${name}" resolved outside root node_modules: ${packageDir}`);
+    }
+
+    const destination = path.join(nmStaged, relativePath);
+    if (copied.has(destination)) continue;
+    copied.add(destination);
+
+    copyRecursive(packageDir, destination);
+    const manifest = require(path.join(packageDir, 'package.json'));
+    for (const dependency of Object.keys(manifest.dependencies || {})) {
+      pending.push({ name: dependency, fromDir: packageDir, optional: false });
+    }
+    for (const dependency of Object.keys(manifest.optionalDependencies || {})) {
+      pending.push({ name: dependency, fromDir: packageDir, optional: true });
+    }
+    for (const dependency of Object.keys(manifest.peerDependencies || {})) {
+      pending.push({ name: dependency, fromDir: packageDir, optional: true });
     }
   }
 
@@ -140,35 +113,7 @@ function copyAllNodeModules(backendStaged) {
     }
   }
 
-  const binSources = [BACKEND_NM, ROOT_NM];
-  for (const source of binSources) {
-    const binSrc = path.join(source, '.bin');
-    if (!fs.existsSync(binSrc)) continue;
-    const binDest = path.join(nmStaged, '.bin');
-    fs.mkdirSync(binDest, { recursive: true });
-    const binFiles = fs.readdirSync(binSrc);
-    let binCopied = 0;
-    for (const file of binFiles) {
-      if (file.includes('prisma')) {
-        try {
-          fs.copyFileSync(path.join(binSrc, file), path.join(binDest, file));
-          binCopied++;
-        } catch (e) {
-          try {
-            const target = fs.readlinkSync(path.join(binSrc, file));
-            fs.copyFileSync(target, path.join(binDest, file));
-            binCopied++;
-          } catch (e2) { /* ignore */ }
-        }
-      }
-    }
-    if (binCopied > 0) {
-      console.log(`   ✅ .bin/ copied (${binCopied} Prisma executables)`);
-      break;
-    }
-  }
-
-  console.log('   ✅ node_modules copied');
+  console.log(`   ✅ ${copied.size} production packages copied`);
 }
 
 function verifyPrismaInstallation(backendStaged) {
@@ -178,8 +123,6 @@ function verifyPrismaInstallation(backendStaged) {
     { path: path.join(nmStaged, 'prisma'), name: 'prisma package' },
     { path: path.join(nmStaged, '@prisma', 'client'), name: '@prisma/client' },
     { path: path.join(nmStaged, '@prisma', 'engines'), name: '@prisma/engines' },
-    { path: path.join(nmStaged, '.bin', 'prisma.cmd'), name: 'prisma.cmd' },
-    { path: path.join(nmStaged, '.bin', 'prisma'), name: 'prisma executable' },
     { path: path.join(nmStaged, 'pg'), name: 'pg driver' },
     { path: path.join(nmStaged, 'express'), name: 'express' },
     { path: path.join(nmStaged, 'depd'), name: 'depd (transitive)' },
@@ -225,7 +168,7 @@ if (fs.existsSync(distSrc)) {
   copyRecursive(distSrc, path.join(backendStaged, 'dist'));
   console.log('   ✅ dist/ copied');
 } else {
-  console.warn('   ⚠️  dist/ not found — run npm run build --workspace=backend first');
+  console.warn('   ⚠️  dist/ not found — run yarn build:backend first');
 }
 
 console.log('📁 Copying package.json...');
