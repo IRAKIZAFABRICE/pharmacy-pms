@@ -72,3 +72,7 @@ packages/frontend/vite.config.d.ts
 packages/frontend/vite.config.d.ts.map
 packages/frontend/vite.config.js.map
 packages/electron/staging-output.txt
+
+# Local agent data and dashboard exports
+.kilo/
+/pharmacy-pms ・ Web Service ・ Render Dashboard.pdf
