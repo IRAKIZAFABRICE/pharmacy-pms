@@ -58,6 +58,10 @@ The API runs Prisma's production migrations with `prisma migrate deploy`
 before each deployment. Do not run development migrations against the hosted
 database.
 
+The Render build command runs Yarn directly. Do not prepend `corepack enable`:
+Render's build container can reject attempts to modify system package-manager
+links.
+
 ## If a Vercel deploy fails with `build:frontend` not found
 
 Open the Vercel project **Settings → Build and Deployment** and set **Root

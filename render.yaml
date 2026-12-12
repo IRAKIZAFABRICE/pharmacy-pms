@@ -4,7 +4,7 @@ services:
     runtime: node
     region: frankfurt
     plan: free
-    buildCommand: corepack enable && yarn install --frozen-lockfile && yarn workspace backend build
+    buildCommand: yarn install --frozen-lockfile && yarn workspace backend build
     preDeployCommand: yarn workspace backend prisma:migrate:deploy
     startCommand: yarn workspace backend start
     healthCheckPath: /health
